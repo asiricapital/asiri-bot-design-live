@@ -7,7 +7,7 @@ const time = value => Number.isFinite(Date.parse(value || '')) ? new Intl.DateTi
 const number = value => typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—';
 const KIND = { buy: 'اقتراح شراء', alert: 'تنبيه متابعة', report: 'تقرير', info: 'رسالة تشغيلية', test: 'اختبار' };
 let state = emptyOperations(), storageError = '', signals = [], view = 'inbox', kind = 'all', query = '', expanded = false;
-let fetching = false, initialized = false, lastFetched = 0, feedError = '', stream = null, streamState = 'CONNECTING', lastRefresh = 0;
+let fetching = false, initialized = false, lastFetched = 0, feedError = '', authRequired = false, stream = null, streamState = 'CONNECTING', lastRefresh = 0;
 let notifications = null, notificationError = '', soundEnabled = false, audioContext = null, previousQuoteHealth = '';
 let followQuoteBusy=false,lastFollowQuoteFetch=0;
 const followQuotes=new Map();
@@ -92,7 +92,7 @@ function renderInbox() {
   const selected = filterSignals(signals, { kind, query }), list = $('operations-inbox-list'); list.replaceChildren();
   for (const signal of selected.slice(0, expanded ? 100 : 6)) list.append(signalCard(signal));
   $('operations-inbox-empty').hidden = selected.length !== 0;
-  $('operations-inbox-empty').textContent = feedError && !signals.length ? 'تعذر الاتصال بسجل الرسائل. أعد التحديث؛ لم تُنشأ توصية بديلة.' : fetching && !initialized ? 'جارٍ قراءة سجل الرسائل الحقيقي…' : query || kind !== 'all' ? 'لا توجد رسائل تطابق التصفية.' : 'لا توجد رسائل في سجل الخادم الحالي. ستظهر الرسالة هنا عندما يصدرها المحرك.';
+  $('operations-inbox-empty').textContent = authRequired ? 'سجّل الدخول بحساب ASIRI المعتاد لعرض سجل الرسائل الخاص. لم تُنشأ توصية بديلة.' : feedError && !signals.length ? 'تعذر الاتصال بسجل الرسائل. أعد التحديث؛ لم تُنشأ توصية بديلة.' : fetching && !initialized ? 'جارٍ قراءة سجل الرسائل الحقيقي…' : query || kind !== 'all' ? 'لا توجد رسائل تطابق التصفية.' : 'لا توجد رسائل في سجل الخادم الحالي. ستظهر الرسالة هنا عندما يصدرها المحرك.';
   $('operations-more').hidden = selected.length <= 6; $('operations-more').textContent = expanded ? 'عرض أقل' : `بقية الرسائل (${selected.length - 6})`;
   $('operations-inbox-count').textContent = `${selected.length} رسالة`;
   $('operations-unread').textContent = signals.filter(s => !s.test && !state.read.includes(s.key)).length;
@@ -134,8 +134,8 @@ function renderCandidates() {
 }
 function renderConnection() {
   const status = $('operations-feed-status');
-  status.textContent = feedError ? 'تعذر التحديث · راجع وقت الرسائل' : streamState === 'LIVE' ? 'سجل الخادم متصل · استقبال مباشر' : fetching ? 'جارٍ تحديث الرسائل…' : lastFetched ? 'آخر قراءة متاحة · تحديث دوري' : 'جارٍ الاتصال بسجل الخادم…';
-  status.dataset.state = feedError ? 'error' : lastFetched ? 'connected' : 'waiting';
+  status.textContent = authRequired ? 'يلزم تسجيل الدخول لعرض الوارد الخاص' : feedError ? 'تعذر التحديث · راجع وقت الرسائل' : streamState === 'LIVE' ? 'سجل الخادم متصل · استقبال مباشر' : fetching ? 'جارٍ تحديث الرسائل…' : lastFetched ? 'آخر قراءة متاحة · تحديث دوري' : 'جارٍ الاتصال بسجل الخادم…';
+  status.dataset.state = authRequired || feedError ? 'error' : lastFetched ? 'connected' : 'waiting';
   $('operations-last-fetch').textContent = lastFetched ? `آخر مزامنة ${time(new Date(lastFetched).toISOString())} · توقيت الرياض` : 'بانتظار أول مزامنة';
   $('operations-channel-status').textContent = notifications ? `Telegram ${notifications.telegramEnabled === true ? 'مهيأ على الخادم' : 'غير مهيأ'} · الفحص الخلفي ${notifications.backgroundAlertsEnabled === true ? 'مفعّل حسب الخادم' : 'غير مفعّل حسب الخادم'}` : notificationError || 'جارٍ التحقق من إعداد القنوات…';
   $('operations-refresh').disabled = fetching; $('operations-refresh').textContent = fetching ? 'جارٍ التحديث…' : 'تحديث الوارد';
@@ -167,10 +167,14 @@ async function fetchFeed() {
   fetching = true; renderConnection();
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(`${API}/api/signals?limit=100`, { signal: controller.signal, cache: 'no-store', credentials: 'omit' });
+    const token = window.AsiriStableAuthV680?.getSession?.()?.access_token || '';
+    const headers = { accept: 'application/json' };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const response = await fetch(`${API}/api/signals?limit=100`, { signal: controller.signal, cache: 'no-store', headers });
+    if (response.status === 401 || response.status === 403) { authRequired = true; feedError = ''; return; }
     if (!response.ok) throw Error('feed-unavailable');
     const payload = await response.json(); if (!Array.isArray(payload.items)) throw Error('invalid-feed');
-    acceptRows(payload.items, { replace: true, notify: true }); feedError = ''; lastFetched = Date.now(); initialized = true;
+    acceptRows(payload.items, { replace: true, notify: true }); feedError = ''; authRequired = false; lastFetched = Date.now(); initialized = true;
   } catch { feedError = 'تعذر قراءة سجل الرسائل؛ أُبقيت الرسائل السابقة بأوقاتها.'; }
   finally { clearTimeout(timer); fetching = false; render(); }
 }
@@ -256,6 +260,7 @@ function init() {
   window.addEventListener('asiri:quotes-rendered', () => { renderCandidates(); checkFollowing(); });
   window.addEventListener('asiri:recommendations-updated', renderCandidates);
   window.addEventListener('asiri:paper-ready', renderCandidates);
+  window.addEventListener('asiri:auth-session', () => { authRequired = false; feedError = ''; fetchFeed(); });
   window.addEventListener('storage', event => { if (event.key === OPERATIONS_KEY) { try { state = readState(); storageError = ''; } catch { storageError = 'تعذر قراءة تحديث سجل المتابعة.'; } render(); } });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stream?.close(); stream = null; streamState = 'PAUSED'; }

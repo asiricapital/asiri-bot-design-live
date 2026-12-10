@@ -1,6 +1,6 @@
 (async function () {
   try {
-    const config = await fetch('/api/config', { cache: 'no-store' }).then((response) => response.json());
+    const config = await fetch('https://asiri-bot.onrender.com/api/config', { cache: 'no-store', headers: { accept: 'application/json' } }).then((response) => response.json());
     if (!config.supabase?.enabled || !window.supabase || !window.AsiriStableAuthV680) return;
     const client = window.supabase.createClient(config.supabase.url, config.supabase.publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }

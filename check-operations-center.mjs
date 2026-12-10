@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { normalizeSignal, normalizeSignals, safeReviewUrl, emptyOperations, parseOperations, markSignalRead, startFollowing, closeFollowing, advanceFollowing, trackingQuoteReason, filterSignals, FOLLOW_TTL_MS } from './operations-model.mjs';
 
 const now = Date.parse('2026-11-09T15:00:00Z');
+const source = await (await import('node:fs/promises')).readFile(new URL('./operations-center.mjs', import.meta.url), 'utf8');
+assert.match(source, /AsiriStableAuthV680\?\.getSession/);
+assert.match(source, /authorization = `Bearer \$\{token\}`/);
+assert.match(source, /status === 401 \|\| response\.status === 403/);
+assert.match(source, /يلزم تسجيل الدخول لعرض الوارد الخاص/);
 const row = {
   id: 'server-id', at: new Date(now - 60000).toISOString(), kind: 'stop', symbol: 'EXTR', sent: true,
   text: '📈 اقتراح شراء سهم — EXTR\nالطريقة: سلسلة عسيري\nالدخول: آخر إغلاق $24.03؛ أعد فحص السعر\nالعدد: 1 سهم ≈ $24.08 · الخسارة عند الوقف ≈ $4.18\nوقف الخسارة: $19.9\nهدف مرجعي: $29.13 · ليس تنفيذًا\nافتح: https://asiri-bot.onrender.com/stock-proposals#sp-2026-11-06-TRAIL-EXTR'

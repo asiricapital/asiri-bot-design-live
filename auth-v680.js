@@ -215,6 +215,7 @@
     state.session = session;
     ensureUi();
     $('#asiriAuthGateV680').classList.add('hidden');
+    window.dispatchEvent(new CustomEvent('asiri:auth-session', { detail: { authenticated: true } }));
     renderIdentity();
     if (!state.initialized) {
       state.initialized = true;
@@ -222,11 +223,18 @@
         if (!nextSession) return;
         state.session = nextSession;
         renderIdentity();
+        window.dispatchEvent(new CustomEvent('asiri:auth-session', { detail: { authenticated: true } }));
         state.waitResolve?.(nextSession);
         state.waitResolve = null;
       });
     }
   }
 
-  window.AsiriStableAuthV680 = { requireSession, mount, openPanel };
+  window.AsiriStableAuthV680 = {
+    requireSession,
+    mount,
+    openPanel,
+    getSession: () => state.session,
+    isAuthenticated: () => Boolean(state.session?.access_token)
+  };
 })();
