@@ -329,6 +329,24 @@ body{background:radial-gradient(ellipse at 50% -10%,#123048 0,#07111d 38%,var(--
 <link rel="stylesheet" href="./stock-data-compass-v1.css">
 <link rel="stylesheet" href="./saxo-quick-path-v1.css">
 <link rel="stylesheet" href="./operations-center.css?v=1">
+<style>
+  .asiri-home .desk-entry {
+    display:flex; align-items:center; gap:8px 20px; flex-wrap:wrap;
+    padding:12px 18px; margin-bottom:14px; line-height:1.65;
+    background:linear-gradient(115deg,#102437,#123837);
+    border:1px solid #416468; border-inline-start:4px solid #eac17d;
+    border-radius:14px; color:#fff9ea; text-decoration:none;
+  }
+  .asiri-home .desk-entry strong { color:#ffdb99; font-size:1.05rem }
+  .asiri-home .desk-entry small { color:#d1e3e1; font-size:.85rem }
+  .asiri-home .desk-entry .desk-arrow { margin-inline-start:auto; color:#ffdb99; font-size:1.35rem }
+  .asiri-home .desk-entry:is(:hover,:focus-visible) { border-color:#ffdb99; outline-offset:3px }
+  @media(max-width:760px) {
+    .asiri-home .desk-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:10px 12px }
+    .asiri-home .desk-entry small { grid-column:1; font-size:.8rem }
+    .asiri-home .desk-entry .desk-arrow { grid-column:2; grid-row:1 / span 2 }
+  }
+</style>
 </head>
 <body>
     <div class="account-bar">
@@ -355,6 +373,11 @@ body{background:radial-gradient(ellipse at 50% -10%,#123048 0,#07111d 38%,var(--
 <section id="asiri-home" class="asiri-home" aria-labelledby="home-title">
   <header class="home-masthead"><a class="home-brand" href="#asiri-home" aria-label="ASIRI غرفة القيادة"><span class="home-monogram">A<span>↗</span></span><span>ASIRI<span>CAPITAL / WORKSPACE</span></span></a><div class="home-masthead-meta"><span id="home-date">غرفة القيادة</span><span class="home-mode"><i></i>توصيات ومتابعة · مراجعة القرار</span></div></header>
   <div class="home-heading ops-home-heading"><div><span class="home-eyebrow">ASIRI / YOUR DECISION DESK</span><h1 id="home-title">التوصيات والمتابعة</h1><p>من رصد الفرصة إلى مراجعة القرار ومتابعة المستويات.</p></div><div class="ops-heading-stamp"><span>01 — 04</span><small>رصد · توصية · مراجعة · متابعة</small></div></div>
+  <a class="desk-entry" href="https://asiri-bot.onrender.com/trading-desk" referrerpolicy="no-referrer">
+    <strong>مركز التداول</strong>
+    <small>الحساب التجريبي · مصادر الصفقات · حالة البوتات</small>
+    <span class="desk-arrow" aria-hidden="true">↗</span>
+  </a>
   <section id="operations-center" class="operations-center" data-asiri-verbatim aria-labelledby="operations-title">
     <div class="ops-status-bar"><span id="operations-feed-status" role="status">جارٍ الاتصال بسجل الخادم…</span><span id="operations-last-fetch">بانتظار أول مزامنة</span></div>
     <details id="operations-process" class="ops-process-details"><summary>مسار العمليات <small>الفحص · الاقتراح · المراجعة · المتابعة</small></summary>    <div class="ops-pipeline" aria-label="مسار العمليات"><button type="button" data-ops-view="candidates"><span class="ops-step">01</span><span>فحص التجربة<small>تحليل / داخل النطاق</small></span><b id="operations-analysis-count">—</b></button><button type="button" data-ops-view="inbox"><span class="ops-step">02</span><span>اقتراحات الوارد<small>خلال آخر 24 ساعة</small></span><b id="operations-buy-count">0</b></button><button type="button" data-ops-view="candidates"><span class="ops-step">03</span><span>مراجعة التجربة<small>ترشيحات مكتملة</small></span><b id="operations-ready-count">0</b></button><button type="button" data-ops-view="following"><span class="ops-step">04</span><span>متابعة المستويات<small>اختيارك على هذا الجهاز</small></span><b id="operations-follow-count">0</b></button></div>
